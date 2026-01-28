@@ -4,6 +4,7 @@ option(LIBROMFS_PROJECT_NAME "Project name" "")
 option(LIBROMFS_RESOURCE_LOCATION "Resource location" "")
 option(LIBROMFS_COMPRESS_RESOURCES "If resources should be zlib compressed" ON)
 set(LIBROMFS_GENERATOR_EMULATOR "" CACHE STRING "Command used to run cross-compiled resource generators")
+option(LIBROMFS_USE_EMBED "If #embed should be used for resource inclusion" ON)
 
 if (NOT LIBROMFS_PROJECT_NAME)
     message(FATAL_ERROR "LIBROMFS_PROJECT_NAME is not set")
