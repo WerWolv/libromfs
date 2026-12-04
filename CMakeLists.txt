@@ -22,6 +22,21 @@ endif ()
 
 set(LIBROMFS_LIBRARY libromfs-${LIBROMFS_PROJECT_NAME} PARENT_SCOPE)
 
+set(LIBROMFS_USE_ZLIB OFF)
+if (LIBROMFS_COMPRESS_RESOURCES)
+    if (CMAKE_CROSSCOMPILING)
+        # The host generator cannot link against the target's zlib.
+        message(WARNING "RomFS compression is not supported when cross-compiling. Resulting RomFS will NOT be compressed.")
+    else()
+        find_package(ZLIB QUIET)
+        if (ZLIB_FOUND)
+            set(LIBROMFS_USE_ZLIB ON)
+        else()
+            message(WARNING "Requested RomFS to be compressed but zlib is unavailable! Resulting RomFS will NOT be compressed.")
+        endif()
+    endif()
+endif()
+
 # Add libromfs components
 add_subdirectory(generator)
 add_subdirectory(lib)
