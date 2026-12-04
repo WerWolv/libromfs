@@ -11,6 +11,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Configure
-        run: cmake -S . -B build -DLIBROMFS_PROJECT_NAME=ci -DLIBROMFS_RESOURCE_LOCATION="${{ github.workspace }}/lib/include"
+        run: cmake -S tests -B build
       - name: Build
         run: cmake --build build --config Release
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
