@@ -57,6 +57,14 @@ int main() {
     outputFile << "#include <romfs/romfs.hpp>\n\n";
     outputFile << "#include <array>\n";
     outputFile << "#include <cstdint>\n";
+    outputFile << "#include <iterator>\n";
+
+    #if defined(ROMFS_USE_STRING_LITERALS)
+        // Clang warns under -Wpedantic about large concatenated literals.
+        outputFile << "\n#if defined(__clang__)\n";
+        outputFile << "#pragma clang diagnostic ignored \"-Woverlength-strings\"\n";
+        outputFile << "#endif\n";
+    #endif
 
     outputFile << "\n\n";
     outputFile << "/* Resource definitions */\n";
@@ -128,14 +136,32 @@ int main() {
                 bytes = std::move(inputData);
             #endif
 
-            outputFile << "static std::array<std::uint8_t, " << bytes.size() + 1 << "> " << "resource_" LIBROMFS_PROJECT_NAME "_" << identifierCount << " = {\n";
-            outputFile << "    ";
+            #if defined(ROMFS_USE_STRING_LITERALS)
+                // One string is cheaper to compile than an initializer per byte.
+                // The implicit NUL replaces the extra element of the decimal array.
+                outputFile << "static char resource_" LIBROMFS_PROJECT_NAME "_" << identifierCount << "[] =\n    \"";
+                for (std::size_t i = 0; i < bytes.size(); i++) {
+                    if (i != 0 && i % 64 == 0)
+                        outputFile << "\"\n    \"";
 
-            for (auto byte : bytes) {
-                outputFile << static_cast<std::uint32_t>(byte) << ",";
-            }
+                    // Three octal digits encode exactly one byte, including NUL.
+                    const auto byte = bytes[i];
+                    outputFile << '\\'
+                               << static_cast<char>('0' + (byte >> 6))
+                               << static_cast<char>('0' + ((byte >> 3) & 7))
+                               << static_cast<char>('0' + (byte & 7));
+                }
+                outputFile << "\";\n\n";
+            #else
+                outputFile << "static std::array<std::uint8_t, " << bytes.size() + 1 << "> " << "resource_" LIBROMFS_PROJECT_NAME "_" << identifierCount << " = {\n";
+                outputFile << "    ";
 
-            outputFile << " };\n\n";
+                for (auto byte : bytes) {
+                    outputFile << static_cast<std::uint32_t>(byte) << ",";
+                }
+
+                outputFile << " };\n\n";
+            #endif
 
             paths.push_back(relativePath);
 
@@ -153,7 +179,10 @@ int main() {
         for (std::uint64_t i = 0; i < identifierCount; i++) {
             std::printf("[libromfs] Bundling resource: %s\n", paths[i].string().c_str());
 
-            outputFile << "        " << "romfs::impl::ResourceLocation { \"" << toPathString(paths[i].string()) << "\", romfs::Resource({ reinterpret_cast<std::byte*>(resource_" LIBROMFS_PROJECT_NAME "_" << i << ".data()), " << "resource_" LIBROMFS_PROJECT_NAME "_" << i << ".size() - 1 }) " << "},\n";
+            const auto resource = "resource_" LIBROMFS_PROJECT_NAME "_" + std::to_string(i);
+            outputFile << "        romfs::impl::ResourceLocation { \"" << toPathString(paths[i].string())
+                       << "\", romfs::Resource({ reinterpret_cast<std::byte*>(std::data(" << resource
+                       << ")), std::size(" << resource << ") - 1 }) },\n";
         }
         outputFile << "    };";
 
