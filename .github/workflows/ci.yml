@@ -4,16 +4,21 @@ on: [push, pull_request]
 
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
+    env:
+      CC: clang-19
+      CXX: clang++-19
     steps:
       - uses: actions/checkout@v4
-      - name: Configure
-        run: cmake -S tests -B build
-      - name: Build
-        run: cmake --build build --config Release
-      - name: Test
-        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Install Clang
+        run: sudo apt-get update && sudo apt-get install -y clang-19
+      - name: Build and test configurations
+        run: |
+          for compression in ON OFF; do
+            for embed in ON OFF; do
+              build="build-${compression}-${embed}"
+              cmake -S tests -B "$build" -DLIBROMFS_COMPRESS_RESOURCES="$compression" -DLIBROMFS_USE_EMBED="$embed"
+              cmake --build "$build" --config Release
+              ctest --test-dir "$build" -C Release --output-on-failure
+            done
+          done
