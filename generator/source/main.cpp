@@ -131,7 +131,7 @@ int main() {
                 #endif
                 size_t outputArraySize = bytes.size() + 1;
             #else
-                size_t outputArraySize = entry.file_size();
+                size_t outputArraySize = entry.file_size() + 2;
             #endif
 
             outputFile << "static std::array<std::uint8_t, " << outputArraySize << "> " << "resource_" LIBROMFS_PROJECT_NAME "_" << identifierCount << " = {\n";
