@@ -141,7 +141,7 @@ int main() {
                 #ifdef LIBROMFS_COMPRESS_RESOURCES
                 {
                     path = fs::path(COMPRESSED_OUTPUT_DIR) / std::to_string(identifierCount);
-                    std::ofstream compressedFile(path);
+                    std::ofstream compressedFile(path, std::ios::binary);
                     compressedFile.write(std::bit_cast<const char*>(bytes.data()), bytes.size());
                 }
                 #endif
