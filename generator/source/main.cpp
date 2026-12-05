@@ -85,7 +85,7 @@ int main() {
             auto relativePath = fs::relative(entry.path(), fs::absolute(resourceLocation));
 
             // Skip file processing only if we don't have to compress resources and we're using #embed
-            #if defined(LIBROMFS_COMPRESS_RESOURCES) || (!defined(LIBROMFS_USE_EMBED) || !defined(__has_embed))
+            #if defined(LIBROMFS_COMPRESS_RESOURCES) || !defined(LIBROMFS_USE_EMBED)
                 std::vector<std::uint8_t> inputData;
                 inputData.resize(entry.file_size());
 
@@ -137,7 +137,7 @@ int main() {
             outputFile << "static std::array<std::uint8_t, " << outputArraySize << "> " << "resource_" LIBROMFS_PROJECT_NAME "_" << identifierCount << " = {\n";
             outputFile << "    ";
 
-            #if defined(LIBROMFS_USE_EMBED) && defined(__has_embed)
+            #if defined(LIBROMFS_USE_EMBED)
                 #ifdef LIBROMFS_COMPRESS_RESOURCES
                 {
                     path = fs::path(COMPRESSED_OUTPUT_DIR) / std::to_string(identifierCount);

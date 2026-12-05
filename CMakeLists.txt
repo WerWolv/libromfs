@@ -16,6 +16,16 @@ endif ()
 
 project(libromfs_base-${LIBROMFS_PROJECT_NAME})
 
+if (LIBROMFS_USE_EMBED)
+    include(CheckCXXSourceCompiles)
+    check_cxx_source_compiles("
+        #ifndef __has_embed
+        #error No embed support
+        #endif
+        int main() { return 0; }
+    " LIBROMFS_TARGET_HAS_EMBED)
+endif()
+
 # Make sure libromfs is configured correctly
 if (NOT DEFINED LIBROMFS_RESOURCE_LOCATION)
     message(FATAL_ERROR "To use libromfs, please point the variable LIBROMFS_RESOURCE_LOCATION to a valid folder path")
