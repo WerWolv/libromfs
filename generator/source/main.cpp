@@ -55,6 +55,7 @@ int main() {
     std::printf("[libromfs] Resource Folders: %s\n", RESOURCE_LOCATION);
 
     outputFile << "#include <romfs/romfs.hpp>\n\n";
+    outputFile << "#include <romfs/impl/macros.hpp>\n\n";
     outputFile << "#include <array>\n";
     outputFile << "#include <cstdint>\n";
 

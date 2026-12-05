@@ -1,4 +1,5 @@
 #include <romfs/romfs.hpp>
+#include <romfs/impl/macros.hpp>
 
 #include <ranges>
 

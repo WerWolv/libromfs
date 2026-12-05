@@ -8,16 +8,7 @@
 #include <vector>
 #include <type_traits>
 
-#define ROMFS_CONCAT_IMPL(x, y) x##y
-#define ROMFS_CONCAT(x, y) ROMFS_CONCAT_IMPL(x, y)
-
-#define ROMFS_NAME ROMFS_CONCAT(RomFs_, LIBROMFS_PROJECT_NAME)
-
-#if !defined(WIN32)
-    #define ROMFS_VISIBILITY [[gnu::visibility("hidden")]]
-#else
-    #define ROMFS_VISIBILITY
-#endif
+#include <romfs/impl/macros.hpp>
 
 template<typename T>
 concept ByteType = std::is_trivial_v<T> && sizeof(T) == sizeof(std::byte);
@@ -97,3 +88,8 @@ namespace romfs {
 
 
 }
+
+#undef ROMFS_CONCAT_IMPL
+#undef ROMFS_CONCAT
+#undef ROMFS_NAME
+#undef ROMFS_VISIBILITY
