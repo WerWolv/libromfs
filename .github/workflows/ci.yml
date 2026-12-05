@@ -5,20 +5,40 @@ on: [push, pull_request]
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      CC: clang-19
-      CXX: clang++-19
     steps:
       - uses: actions/checkout@v4
-      - name: Install Clang
-        run: sudo apt-get update && sudo apt-get install -y clang-19
-      - name: Build and test configurations
-        run: |
-          for compression in ON OFF; do
-            for embed in ON OFF; do
-              build="build-${compression}-${embed}"
-              cmake -S tests -B "$build" -DLIBROMFS_COMPRESS_RESOURCES="$compression" -DLIBROMFS_USE_EMBED="$embed"
-              cmake --build "$build" --config Release
-              ctest --test-dir "$build" -C Release --output-on-failure
-            done
-          done
+      - name: Install compilers and QEMU
+        run: sudo apt-get update && sudo apt-get install -y clang-19 g++-aarch64-linux-gnu qemu-user
+      - parallel:
+          - name: Build and test configurations
+            env:
+              CC: clang-19
+              CXX: clang++-19
+            run: |
+              for compression in ON OFF; do
+                for embed in ON OFF; do
+                  build="build-${compression}-${embed}"
+                  cmake -S tests -B "$build" -DLIBROMFS_COMPRESS_RESOURCES="$compression" -DLIBROMFS_USE_EMBED="$embed"
+                  cmake --build "$build" --config Release
+                  ctest --test-dir "$build" -C Release --output-on-failure
+                done
+              done
+          - name: Cross-build and test configurations
+            run: |
+              for compression in ON OFF; do
+                for embed in ON OFF; do
+                  build="build-cross-${compression}-${embed}"
+                  cmake -S tests -B "$build" \
+                    -DCMAKE_SYSTEM_NAME=Linux \
+                    -DCMAKE_SYSTEM_PROCESSOR=aarch64 \
+                    -DCMAKE_C_COMPILER=aarch64-linux-gnu-gcc \
+                    -DCMAKE_CXX_COMPILER=aarch64-linux-gnu-g++ \
+                    -DNATIVE_CMAKE_C_COMPILER=/usr/bin/gcc \
+                    -DNATIVE_CMAKE_CXX_COMPILER=/usr/bin/g++ \
+                    -DCMAKE_CROSSCOMPILING_EMULATOR="qemu-aarch64;-L;/usr/aarch64-linux-gnu" \
+                    -DLIBROMFS_COMPRESS_RESOURCES="$compression" \
+                    -DLIBROMFS_USE_EMBED="$embed"
+                  cmake --build "$build" --config Release
+                  ctest --test-dir "$build" -C Release --output-on-failure
+                done
+              done
